@@ -758,7 +758,7 @@
   .splits-tbl .col-n { width: 30px; color: var(--ink-faint); }
   .splits-tbl .col-runner { width: 40px; }
   .splits-tbl .col-clock { width: 70px; }
-  .splits-tbl .col-mi { width: 40px; }
+  .splits-tbl .col-mi { width: 44px; }
   .splits-tbl .col-time { width: auto; }
   .splits-tbl .col-diff { width: 80px; }
   .splits-tbl .col-cond { width: 76px; }
@@ -777,7 +777,7 @@
   @media (max-width: 600px) {
     .splits-tbl td, .splits-tbl th { padding-left: 4px; padding-right: 4px; }
     .splits-tbl .col-n { width: 22px; } .splits-tbl .col-runner { width: 32px; } .splits-tbl .col-clock { width: 58px; }
-    .splits-tbl .col-mi { width: 30px; } .splits-tbl .col-time { width: auto; } .splits-tbl .col-diff { width: 66px; }
+    .splits-tbl .col-mi { width: 36px; } .splits-tbl .col-time { width: auto; } .splits-tbl .col-diff { width: 66px; }
     .splits-tbl td { font-size: 10px; }
     .splits-tbl .diff-pos, .splits-tbl .diff-neg, .splits-tbl .diff-ok { font-size: 10px; }
     .theme-btn { width: 34px; height: 34px; margin-left: 10px; }
@@ -2012,7 +2012,7 @@ function renderSplits(){
 
   const wide=window.innerWidth>600;            // condition column only on wider screens
   const ncols=wide?8:7;
-  let rows='', elapsed=0, running=0, lastDay=-1;
+  let rows='', elapsed=0, running=0, cumMi=0, lastDay=-1;
   const dayRow=(e)=>{
     const d=Math.floor((START_HOUR*60+e)/1440);
     if(d===lastDay) return '';
@@ -2027,13 +2027,14 @@ function renderSplits(){
     const proj=SCHEDULE[i];
     const diff=proj?(l.dur*60 - proj.pace*parseFloat(l.miles)):null;
     if(diff!=null) running+=diff;
+    cumMi+=parseFloat(l.miles)||0;
     const p=ALL_PEOPLE.find(x=>x.name===l.runner)||{init:'?',color:'var(--ink-dim)'};
     rows+=dayRow(elapsed);
     rows+=`<tr class="is-done-row${l.pending?' is-pending':''}" onclick="openFix('${esc(l.id)}')">
       <td class="col-n">${i+1}</td>
       <td class="col-runner"><div class="av av-sm" style="border-color:${p.color};color:${p.color}">${esc(p.init)}</div></td>
       <td class="col-clock">${fmtClock(START_HOUR,elapsed)}</td>
-      <td class="col-mi">${Math.round(l.miles*10)/10}</td>
+      <td class="col-mi"><span class="t-main">${Math.round(l.miles*10)/10}</span><span class="t-sub">${Math.round(cumMi*10)/10}</span></td>
       <td class="col-time"><span class="t-main">${fmtHMS(l.dur)}</span><span class="t-sub">${fmtPace(pace)}/mi</span></td>
       <td class="col-diff"><span class="${diffCls(diff)}">${diff!=null?fmtDiff(diff):''}</span></td>
       <td class="col-diff"><span class="${diffCls(diff!=null?running:null)}">${diff!=null?fmtDiff(running):''}</span></td>
@@ -2044,12 +2045,13 @@ function renderSplits(){
   remain.legs.forEach((eff,j)=>{
     const i=done+j;
     const tod=((START_HOUR*60+elapsed)/60)%24, cond=todLabel(tod);
+    cumMi+=parseFloat(eff.miles)||0;
     rows+=dayRow(elapsed);
     rows+=`<tr class="${j===0?'is-current':'is-upcoming'}${eff.runner.name===ME?' is-me':''}">
       <td class="col-n">${i+1}</td>
       <td class="col-runner"><div class="av av-sm" style="border-color:${eff.runner.color};color:${eff.runner.color}">${esc(eff.runner.init)}</div></td>
       <td class="col-clock">${fmtClock(START_HOUR,elapsed)}</td>
-      <td class="col-mi">${Math.round(eff.miles*10)/10}${eff.overridden?'*':''}</td>
+      <td class="col-mi"><span class="t-main">${Math.round(eff.miles*10)/10}${eff.overridden?'*':''}</span><span class="t-sub">${Math.round(cumMi*10)/10}</span></td>
       <td class="col-time"><span class="t-main">${fmtHMS(eff.dur)}</span><span class="t-sub">${fmtPace(eff.pace)}/mi</span></td>
       <td class="col-diff">${j===0&&raceStarted()?'<span class="now-tag">running</span>':''}</td>
       <td class="col-diff"></td>
@@ -2082,7 +2084,7 @@ function renderSplits(){
   </div>
   <div class="tbl-wrap"><div class="tbl-scroll splits-scroll"><table class="splits-tbl">
     <thead><tr>
-      <th class="col-n">#</th><th class="col-runner"></th><th class="col-clock">Start</th><th class="col-mi">Mi</th>
+      <th class="col-n">#</th><th class="col-runner"></th><th class="col-clock">Start</th><th class="col-mi">Mi<span class="t-sub">total</span></th>
       <th class="col-time">Time</th><th class="col-diff">Leg ±</th><th class="col-diff">Total ±</th>${wide?'<th class="col-cond"></th>':''}
     </tr></thead>
     <tbody>${rows}</tbody>
