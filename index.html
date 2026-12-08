@@ -903,7 +903,7 @@
 let START_HOUR = 4;
 // Route: TSP v2.0 — Santa Monica → Las Vegas
 // KML-derived ("TSP - Best w/ Death Valley"): 326.3 mi · 16,764 ft gain (matches the route app)
-// Strict rotation: DC → EK → LC → LM → ZW → BA (every 6 legs, no reordering)
+// Strict rotation: LC → EK → LM → BA → ZW → DC (every 6 legs, no reordering)
 let TOTAL_MILES = 326.3;
 // Total elevation gain, as reported by the route app.
 const TOTAL_GAIN_FT_FALLBACK = 16764;
@@ -915,17 +915,17 @@ function getTotalGainFt(){
 
 // Hardcoded fallback roster — used until the Sheet's Runners tab loads (or if
 // it's unreachable). Once loaded, the Sheet's data overwrites these in place.
-// NOTE: the 6 codes below (DC, EK, LC, LM, ZW, BA) are wired into the fixed
+// NOTE: the 6 codes below (LC, EK, LM, BA, ZW, DC) are wired into the fixed
 // leg rotation in LEG_SPECS further down. Who/what is attached to a code
 // (fullName, init, color, pace) is fully editable from the Sheet — the codes
 // themselves aren't, since the whole rotation plan is built around them.
 const DEFAULT_RUNNERS = [
-  {name:'DC', fullName:'Dayne',  init:'DC', base10k:480, color:'#000000'},
-  {name:'EK', fullName:'Eric',   init:'EK', base10k:400, color:'#125db9'},
   {name:'LC', fullName:'Luke',   init:'LC', base10k:500, color:'#c8312b'},
+  {name:'EK', fullName:'Eric',   init:'EK', base10k:400, color:'#125db9'},
   {name:'LM', fullName:'Levi',   init:'LM', base10k:480, color:'#3f3d9b'},
-  {name:'ZW', fullName:'Zach',   init:'ZW', base10k:450, color:'#1f7a87'},
   {name:'BA', fullName:'Ben',    init:'BA', base10k:450, color:'#4a8fe0'},
+  {name:'ZW', fullName:'Zach',   init:'ZW', base10k:450, color:'#1f7a87'},
+  {name:'DC', fullName:'Dayne',  init:'DC', base10k:480, color:'#000000'},
 ];
 const DEFAULT_SUPPORT = [
   {name:'Support 1', fullName:'Support 1', init:'S1', color:'#888888'},
@@ -977,83 +977,83 @@ let ALL_PEOPLE = [...RUNNERS, ...SUPPORT];
 // KML-derived leg specs: [startMile, legMiles, gainFt, runnerName]
 // Route: "TSP - Best w/ Death Valley" (Nov 2026) — 326.3 mi; climb counted with 15 ft smoothing like the route app.
 // Leg length follows the climb: 5 mi on flats (≤65 ft/mi), 4 on gentle climbs (≤145),
-// 3 on steeper ones (≤200), 2 on the steepest. Pure DC→EK→LC→LM→ZW→BA rotation, no back-to-backs.
+// 3 on steeper ones (≤200), 2 on the steepest. Pure LC→EK→LM→BA→ZW→DC rotation, no back-to-backs.
 const LEG_SPECS = [
-  [0.0,5.0,186,'DC'],
+  [0.0,5.0,186,'LC'],
   [5.0,5.0,183,'EK'],
-  [10.0,5.0,221,'LC'],
-  [15.0,4.0,223,'LM'],
+  [10.0,5.0,221,'LM'],
+  [15.0,4.0,223,'BA'],
   [19.0,3.0,594,'ZW'],
-  [22.0,5.0,86,'BA'],
-  [27.0,5.0,0,'DC'],
+  [22.0,5.0,86,'DC'],
+  [27.0,5.0,0,'LC'],
   [32.0,5.0,209,'EK'],
-  [37.0,5.0,310,'LC'],
-  [42.0,5.0,303,'LM'],
+  [37.0,5.0,310,'LM'],
+  [42.0,5.0,303,'BA'],
   [47.0,5.0,267,'ZW'],
-  [52.0,5.0,115,'BA'],
-  [57.0,5.0,94,'DC'],
+  [52.0,5.0,115,'DC'],
+  [57.0,5.0,94,'LC'],
   [62.0,4.0,254,'EK'],
-  [66.0,3.0,551,'LC'],
-  [69.0,4.0,318,'LM'],
+  [66.0,3.0,551,'LM'],
+  [69.0,4.0,318,'BA'],
   [73.0,4.0,415,'ZW'],
-  [77.0,4.0,509,'BA'],
-  [81.0,2.0,215,'DC'],
+  [77.0,4.0,509,'DC'],
+  [81.0,2.0,215,'LC'],
   [83.0,2.0,624,'EK'],
-  [85.0,2.0,665,'LC'],
-  [87.0,5.0,138,'LM'],
+  [85.0,2.0,665,'LM'],
+  [87.0,5.0,138,'BA'],
   [92.0,5.0,0,'ZW'],
-  [97.0,5.0,0,'BA'],
-  [102.0,4.0,308,'DC'],
+  [97.0,5.0,0,'DC'],
+  [102.0,4.0,308,'LC'],
   [106.0,4.0,290,'EK'],
-  [110.0,5.0,282,'LC'],
-  [115.0,4.0,458,'LM'],
+  [110.0,5.0,282,'LM'],
+  [115.0,4.0,458,'BA'],
   [119.0,4.0,352,'ZW'],
-  [123.0,5.0,0,'BA'],
-  [128.0,5.0,313,'DC'],
+  [123.0,5.0,0,'DC'],
+  [128.0,5.0,313,'LC'],
   [133.0,4.0,324,'EK'],
-  [137.0,5.0,44,'LC'],
-  [142.0,5.0,129,'LM'],
+  [137.0,5.0,44,'LM'],
+  [142.0,5.0,129,'BA'],
   [147.0,5.0,0,'ZW'],
-  [152.0,5.0,66,'BA'],
-  [157.0,5.0,0,'DC'],
+  [152.0,5.0,66,'DC'],
+  [157.0,5.0,0,'LC'],
   [162.0,5.0,238,'EK'],
-  [167.0,5.0,17,'LC'],
-  [172.0,5.0,188,'LM'],
+  [167.0,5.0,17,'LM'],
+  [172.0,5.0,188,'BA'],
   [177.0,5.0,65,'ZW'],
-  [182.0,4.0,180,'BA'],
-  [186.0,4.0,336,'DC'],
+  [182.0,4.0,180,'DC'],
+  [186.0,4.0,336,'LC'],
   [190.0,5.0,0,'EK'],
-  [195.0,5.0,9,'LC'],
-  [200.0,5.0,6,'LM'],
+  [195.0,5.0,9,'LM'],
+  [200.0,5.0,6,'BA'],
   [205.0,5.0,0,'ZW'],
-  [210.0,5.0,34,'BA'],
-  [215.0,5.0,16,'DC'],
+  [210.0,5.0,34,'DC'],
+  [215.0,5.0,16,'LC'],
   [220.0,5.0,0,'EK'],
-  [225.0,5.0,31,'LC'],
-  [230.0,5.0,32,'LM'],
+  [225.0,5.0,31,'LM'],
+  [230.0,5.0,32,'BA'],
   [235.0,3.0,423,'ZW'],
-  [238.0,2.0,405,'BA'],
-  [240.0,2.0,561,'DC'],
+  [238.0,2.0,405,'DC'],
+  [240.0,2.0,561,'LC'],
   [242.0,5.0,281,'EK'],
-  [247.0,5.0,28,'LC'],
-  [252.0,5.0,275,'LM'],
+  [247.0,5.0,28,'LM'],
+  [252.0,5.0,275,'BA'],
   [257.0,4.0,565,'ZW'],
-  [261.0,2.0,468,'BA'],
-  [263.0,4.0,312,'DC'],
+  [261.0,2.0,468,'DC'],
+  [263.0,4.0,312,'LC'],
   [267.0,5.0,169,'EK'],
-  [272.0,5.0,16,'LC'],
-  [277.0,5.0,321,'LM'],
+  [272.0,5.0,16,'LM'],
+  [277.0,5.0,321,'BA'],
   [282.0,5.0,185,'ZW'],
-  [287.0,4.0,506,'BA'],
-  [291.0,4.0,462,'DC'],
+  [287.0,4.0,506,'DC'],
+  [291.0,4.0,462,'LC'],
   [295.0,3.0,526,'EK'],
-  [298.0,2.0,406,'LC'],
-  [300.0,4.0,544,'LM'],
+  [298.0,2.0,406,'LM'],
+  [300.0,4.0,544,'BA'],
   [304.0,5.0,0,'ZW'],
-  [309.0,5.0,0,'BA'],
-  [314.0,5.0,92,'DC'],
+  [309.0,5.0,0,'DC'],
+  [314.0,5.0,92,'LC'],
   [319.0,5.0,0,'EK'],
-  [324.0,2.3,0,'LC']
+  [324.0,2.3,0,'LM']
 ];
 
 function fatigueMult(hrs){
@@ -1177,7 +1177,7 @@ function rebuildSchedule(){
 
 // ---- Runner drop-outs: re-split the remaining legs among everyone still in ----
 // DROPPED = {code: firstLegTheyAreOut}. From that leg on, the rotation keeps its
-// order (DC→EK→LC→LM→ZW→BA) but skips anyone who's out, picking up with whoever
+// order (LC→EK→LM→BA→ZW→DC) but skips anyone who's out, picking up with whoever
 // would have run that leg (or the next person still in).
 let DROPPED = {};
 let dropPreview = null;           // {code, from} while previewing a drop
@@ -1535,7 +1535,7 @@ function getEffectiveLeg(legIndex, startMile){
 }
 
 // ---------- Roster (from the Runners tab) ----------
-// Rotation codes (DC, EK, LC, LM, ZW, BA) are fixed; name/initials/color/pace come from the sheet.
+// Rotation codes (LC, EK, LM, BA, ZW, DC) are fixed; name/initials/color/pace come from the sheet.
 function applyRoster(rows){
   if(!rows || !rows.length) return;
   const byCode={};
