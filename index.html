@@ -147,6 +147,7 @@
     clip-path: var(--torn-thin);
     transform: scaleX(0); transition: transform .2s;
   }
+  nav button[hidden] { display: none; }
   nav button.active { color: var(--blue); }
   nav button.active::after { transform: scaleX(1); }
   nav button:hover:not(.active) { color: var(--ink); }
@@ -704,6 +705,24 @@
   .res-master-empty { display: flex; flex-direction: column; gap: 2px; font-family: var(--mono); font-size: 10px; color: var(--ink-dim); }
   .res-master-empty .marker { font-size: 18px; color: var(--ink); }
   .res-head a { text-decoration: none; }
+  .set-intro { font-size: 13px; color: var(--ink-dim); margin: 4px 0 6px; }
+  .set-proj { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--mono); font-size: 12px; margin: 10px 0 4px; }
+  .set-proj b { font-size: 18px; color: var(--ink); }
+  .set-person { border: 2px solid var(--line); border-left-width: 6px; background: var(--paper2); padding: 12px; margin-bottom: 10px; }
+  .set-person-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--ink-dim); margin-bottom: 8px; }
+  .set-grid { display: grid; grid-template-columns: 2fr 1fr 1.2fr 64px; gap: 8px; align-items: end; }
+  .set-grid.crew { grid-template-columns: 2fr 1fr 64px; }
+  .set-grid input[type=color] { padding: 2px; height: 44px; cursor: pointer; }
+  .set-grid input.changed, .set-row input.changed { border-color: var(--blue); }
+  .set-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .set-row.one { grid-template-columns: 1fr; }
+  .set-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .set-msg { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); }
+  @media (max-width: 600px) {
+    .set-grid { grid-template-columns: 1fr 1fr 64px; }
+    .set-grid .set-name { grid-column: 1 / -1; }
+    .set-grid.crew { grid-template-columns: 1fr 64px; }
+  }
   .res-toggle { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
   .res-chev { width: 14px; font-size: 14px; opacity: .7; }
   .res-count { font-size: 11px; font-weight: 700; opacity: .55; letter-spacing: .04em; }
@@ -869,6 +888,7 @@
   <button data-page="dash" onclick="goPage('dash',this,true)">RACE</button>
   <button data-page="splits" onclick="goPage('splits',this,true)">SPLITS</button>
   <button data-page="resources" onclick="goPage('resources',this,true)">RESOURCES</button>
+  <button data-page="settings" id="nav-settings" onclick="goPage('settings',this,true)" hidden>SETTINGS</button>
 </nav>
 
 <div id="page-logistics" class="page"></div>
@@ -876,6 +896,7 @@
 <div id="page-splits" class="page"></div>
 <div id="page-log" class="page"></div>
 <div id="page-resources" class="page"></div>
+<div id="page-settings" class="page"></div>
 
 <!-- Team code -->
 <div id="gate" class="overlay" hidden>
@@ -1482,7 +1503,11 @@ function setMe(code){
   closeMePicker(); updateMeButton(); renderPage(getActivePageId());
 }
 function meName(){ const p=ALL_PEOPLE.find(x=>x.name===ME); return p?p.fullName:''; }
-function updateMeButton(){ const b=document.getElementById('me-btn'); if(b) b.textContent = ME ? 'You: '+meName() : 'Who are you?'; }
+function updateMeButton(){
+  const b=document.getElementById('me-btn'); if(b) b.textContent = ME ? 'You: '+meName() : 'Who are you?';
+  const n=document.getElementById('nav-settings'); if(n) n.hidden=!isAdmin();
+  if(!isAdmin() && getActivePageId()==='settings') goPage('logistics');
+}
 function openMePicker(){
   const el=document.getElementById('me-picker');
   el.querySelector('.me-list').innerHTML = ALL_PEOPLE.map(p=>`<button class="who-chip${p.name===ME?' ok':''}" style="border-color:${p.color}80;color:${p.color}" onclick="setMe('${esc(p.name).replace(/'/g,"\\'")}')"><span class="mark">${p.name===ME?SHARPIE_CHECK:''}</span>${esc(p.fullName)}</button>`).join('')
@@ -1652,6 +1677,9 @@ function projPaceForLeg(runnerName,mi,gainFt){
 }
 
 function goPage(id,btn,byUser){
+  if(id==='settings' && !isAdmin()) id='logistics';
+  if(id!=='settings') restoreSavedPaces();
+  else document.getElementById('page-settings').innerHTML='';   // fresh form each visit
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('#main-nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
@@ -1661,7 +1689,7 @@ function goPage(id,btn,byUser){
   if(!byUser) window.scrollTo(0,0);
 }
 function renderPage(id){
-  ({logistics:renderLogistics,dash:renderDash,splits:renderSplits,log:renderLog,resources:renderResources})[id]();
+  ({logistics:renderLogistics,dash:renderDash,splits:renderSplits,log:renderLog,resources:renderResources,settings:renderSettings})[id]();
 }
 
 // ---- Route map: the Sharpie line traced from the TSP logo ----
@@ -2853,6 +2881,156 @@ function aheadLabel(mile){
   if(d<-0.5) return '<span class="res-ahead passed">passed</span>';
   if(d<=0.5) return '<span class="res-ahead here">here now</span>';
   return `<span class="res-ahead">${Math.round(d*10)/10} mi ahead</span>`;
+}
+
+// ---------- Settings tab (Levi only) ----------
+// Shown only when "You" is Levi on this phone. Not a security wall (the team code is),
+// just keeps the knobs out of everyone else's way.
+const ADMIN_CODE='LM';
+function isAdmin(){ return ME===ADMIN_CODE; }
+function ptParts(d){
+  const f=new Intl.DateTimeFormat('en-CA',{timeZone:RACE_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+  const g=t=>(f.find(x=>x.type===t)||{}).value;
+  return { date:`${g('year')}-${g('month')}-${g('day')}`, time:`${g('hour')}:${g('minute')}` };
+}
+// Pacific wall-clock date + time → ISO with the right PDT/PST offset.
+function ptToIso(ds, ts){
+  const [y,mo,d]=ds.split('-').map(Number), [h,mi]=ts.split(':').map(Number);
+  const want=Date.UTC(y,mo-1,d,h,mi);
+  let guess=want+8*3600e3;
+  for(let k=0;k<3;k++){ const p=ptParts(new Date(guess)); const [py,pm,pd]=p.date.split('-').map(Number), [ph,pmi]=p.time.split(':').map(Number);
+    guess+=want-Date.UTC(py,pm-1,pd,ph,pmi); }
+  const off=Math.round((want-guess)/60000), sign=off<0?'-':'+', a=Math.abs(off);
+  return `${ds}T${ts}:00${sign}${String(Math.floor(a/60)).padStart(2,'0')}:${String(a%60).padStart(2,'0')}`;
+}
+function parsePaceInput(v){
+  const m=String(v||'').trim().match(/^(\d{1,2}):(\d{1,2})$/);
+  if(!m) return null; const sec=+m[1]*60+ +m[2];
+  return (sec>=240 && sec<=900) ? sec : null;
+}
+function hexOf(c){ return /^#[0-9a-f]{6}$/i.test(c||'') ? c : '#888888'; }
+function settingsProjHTML(){
+  const fin=RACE_CFG.raceStart ? new Date(RACE_CFG.raceStart.getTime()+totalProjMins*60000) : null;
+  return `<div class="set-proj">
+    <div>PROJECTED TIME<br><b>${fmtHMS(totalProjMins)}</b></div>
+    <div>AVG PACE<br><b>${fmtPace(totalProjMins*60/TOTAL_MILES)}</b></div>
+    ${fin?`<div>FINISH (PT)<br><b>${fmtPT(fin,{weekday:'short',hour:'numeric',minute:'2-digit'})}</b></div>`:''}
+  </div>`;
+}
+function runnerPlan(code){
+  const ls=SCHEDULE.filter(l=>l.runner.name===code);
+  return { legs:ls.length, miles:ls.reduce((a,l)=>a+l.miles,0), mins:ls.reduce((a,l)=>a+l.dur,0) };
+}
+let paceDirty=false;
+// Undo any unsaved "what if" paces so the plan everyone sees matches the sheet.
+function restoreSavedPaces(){
+  if(!paceDirty) return; paceDirty=false;
+  if(CACHE.runners && CACHE.runners.length) applyRoster(CACHE.runners);
+  else RUNNERS.forEach(r=>{ const d=DEFAULT_RUNNERS.find(x=>x.name===r.name); if(d) r.base10k=d.base10k; });
+  rebuildSchedule();
+}
+function renderSettings(force){
+  const el=document.getElementById('page-settings');
+  if(!isAdmin()){ el.innerHTML=''; return; }
+  // Background syncs re-render the page every few seconds — don't wipe something you're typing.
+  if(!force && (el.querySelector('input.changed') || el.contains(document.activeElement))){
+    const p=document.getElementById('set-proj'); if(p) p.innerHTML=settingsProjHTML(); return;
+  }
+  if(force) restoreSavedPaces();
+  const rs=RACE_CFG.raceStart?ptParts(RACE_CFG.raceStart):{date:'',time:''};
+  const to=RACE_CFG.trackerOpens?ptParts(RACE_CFG.trackerOpens):{date:'',time:''};
+  const masterUrl=(CACHE.config&&CACHE.config.MasterCoordsURL)||'';
+  const slot=code=>DEFAULT_RUNNERS.findIndex(r=>r.name===code)+1;
+  el.innerHTML=`
+  <div class="section-head">Settings</div>
+  <div class="set-intro">Only you see this tab. Changes save to the sheet and reach everyone's phone on their next sync.</div>
+  <div id="set-proj">${settingsProjHTML()}</div>
+
+  <div class="res-head"><div class="section-head" style="margin-bottom:0">Runners · pace</div></div>
+  <div class="set-intro">10k road pace per mile. The plan adds time for climbing, heat, and night on top of it — change a pace and the projection above updates before you save.</div>
+  ${RUNNERS.map(r=>{ const p=runnerPlan(r.name); return `
+  <div class="set-person" style="border-left-color:${r.color}" data-code="${r.name}">
+    <div class="set-person-top"><span>SPOT ${slot(r.name)} · ${esc(r.name)}${DROPPED[r.name]?' · OUT FROM LEG '+DROPPED[r.name]:''}</span><span>${p.legs} legs · ${p.miles.toFixed(1)} mi · ${fmtHMS(p.mins)}</span></div>
+    <div class="set-grid">
+      <div class="set-name"><div class="form-label">Name</div><input data-f="fullName" value="${esc(r.fullName)}" data-orig="${esc(r.fullName)}" oninput="setMark(this)"></div>
+      <div><div class="form-label">Initials</div><input data-f="init" value="${esc(r.init)}" data-orig="${esc(r.init)}" maxlength="4" oninput="setMark(this)"></div>
+      <div><div class="form-label">10k pace</div><input data-f="pace" value="${fmtPace(r.base10k)}" data-orig="${fmtPace(r.base10k)}" inputmode="numeric" placeholder="7:30" oninput="setMark(this);previewPace(this)"></div>
+      <div><div class="form-label">Color</div><input type="color" data-f="color" value="${hexOf(r.baseColor)}" data-orig="${hexOf(r.baseColor)}" oninput="setMark(this)"></div>
+    </div>
+  </div>`; }).join('')}
+  <div class="set-actions"><button class="btn" id="set-run-save" onclick="saveRunnerSettings('runners')">SAVE RUNNERS</button><span class="set-msg" id="set-run-msg"></span></div>
+
+  ${SUPPORT.length?`
+  <div class="res-head"><div class="section-head" style="margin-bottom:0">Crew</div></div>
+  ${SUPPORT.map(r=>`
+  <div class="set-person" style="border-left-color:${r.color}" data-code="${esc(r.name)}">
+    <div class="set-grid crew">
+      <div class="set-name"><div class="form-label">Name</div><input data-f="fullName" value="${esc(r.fullName)}" data-orig="${esc(r.fullName)}" oninput="setMark(this)"></div>
+      <div><div class="form-label">Color</div><input type="color" data-f="color" value="${hexOf(r.baseColor)}" data-orig="${hexOf(r.baseColor)}" oninput="setMark(this)"></div>
+    </div>
+  </div>`).join('')}
+  <div class="set-actions"><button class="btn" id="set-crew-save" onclick="saveRunnerSettings('crew')">SAVE CREW</button><span class="set-msg" id="set-crew-msg"></span></div>`:''}
+
+  <div class="res-head"><div class="section-head" style="margin-bottom:0">Race</div></div>
+  <div class="set-intro">Pacific time. The app flips from Logistics to the tracker when the tracker opens.</div>
+  <div class="form-label">Race start</div>
+  <div class="set-row"><input type="date" id="set-rs-d" value="${rs.date}" data-orig="${rs.date}" oninput="setMark(this)"><input type="time" id="set-rs-t" value="${rs.time}" data-orig="${rs.time}" oninput="setMark(this)"></div>
+  <div class="form-label">Tracker opens</div>
+  <div class="set-row"><input type="date" id="set-to-d" value="${to.date}" data-orig="${to.date}" oninput="setMark(this)"><input type="time" id="set-to-t" value="${to.time}" data-orig="${to.time}" oninput="setMark(this)"></div>
+  <div class="form-label">Master coordinates sheet</div>
+  <div class="set-row one"><input type="url" id="set-master" value="${esc(masterUrl)}" data-orig="${esc(masterUrl)}" oninput="setMark(this)" placeholder="https://docs.google.com/…"></div>
+  <div class="set-actions"><button class="btn" id="set-race-save" onclick="saveRaceSettings()">SAVE RACE SETTINGS</button><span class="set-msg" id="set-race-msg"></span></div>
+  <div style="height:24px"></div>`;
+}
+function setMark(inp){ inp.classList.toggle('changed', inp.value!==inp.dataset.orig); }
+// Live "what if": apply the typed pace locally and re-project (not saved until you tap Save).
+function previewPace(inp){
+  const sec=parsePaceInput(inp.value); if(!sec) return;
+  const code=inp.closest('.set-person').dataset.code;
+  const r=RUNNERS.find(x=>x.name===code); if(!r) return;
+  r.base10k=sec; paceDirty=true; rebuildSchedule();
+  const p=document.getElementById('set-proj'); if(p) p.innerHTML=settingsProjHTML();
+  const top=inp.closest('.set-person').querySelector('.set-person-top span:last-child');
+  if(top){ const q=runnerPlan(code); top.textContent=`${q.legs} legs · ${q.miles.toFixed(1)} mi · ${fmtHMS(q.mins)}`; }
+}
+async function saveRunnerSettings(which){
+  const btn=document.getElementById(which==='runners'?'set-run-save':'set-crew-save');
+  const msg=document.getElementById(which==='runners'?'set-run-msg':'set-crew-msg');
+  const list=which==='runners'?RUNNERS:SUPPORT;
+  const cards=[...document.querySelectorAll('#page-settings .set-person')].filter(c=>list.some(p=>p.name===c.dataset.code));
+  const jobs=[];
+  for(const c of cards){
+    const body={action:'setRunner', code:c.dataset.code}; let any=false;
+    c.querySelectorAll('input[data-f]').forEach(i=>{ if(i.value!==i.dataset.orig){ body[i.dataset.f]=i.value.trim(); any=true; } });
+    if(!any) continue;
+    if(body.pace!=null && !parsePaceInput(body.pace)){ msg.textContent=`${c.dataset.code}: pace should be m:ss (4:00–15:00)`; msg.style.color='var(--red)'; return; }
+    if(body.fullName!=null && !body.fullName){ msg.textContent=`${c.dataset.code}: name can't be blank`; msg.style.color='var(--red)'; return; }
+    jobs.push(body);
+  }
+  if(!jobs.length){ msg.textContent='Nothing changed.'; msg.style.color=''; return; }
+  btn.disabled=true; msg.style.color=''; msg.textContent='Saving…';
+  let ok=0;
+  for(const b of jobs){ if(await postNow(b)) ok++; else break; }
+  btn.disabled=false;
+  if(ok===jobs.length){ paceDirty=false; updateMeButton(); renderSettings(true); toast(`Saved ${ok} ${ok===1?'person':'people'}.`); }
+  else { msg.textContent=`Saved ${ok} of ${jobs.length}.`; msg.style.color='var(--red)'; }
+}
+async function saveRaceSettings(){
+  const g=id=>document.getElementById(id);
+  const msg=g('set-race-msg');
+  const changes=[];
+  const rsD=g('set-rs-d').value, rsT=g('set-rs-t').value, toD=g('set-to-d').value, toT=g('set-to-t').value;
+  if(rsD && rsT){ const v=ptToIso(rsD,rsT); if(!RACE_CFG.raceStart || new Date(v).getTime()!==RACE_CFG.raceStart.getTime()) changes.push(['RaceStart',v]); }
+  if(toD && toT){ const v=ptToIso(toD,toT); if(!RACE_CFG.trackerOpens || new Date(v).getTime()!==RACE_CFG.trackerOpens.getTime()) changes.push(['TrackerOpens',v]); }
+  const url=g('set-master').value.trim(), cur=(CACHE.config&&CACHE.config.MasterCoordsURL)||'';
+  if(url!==cur){ if(url && !/^https?:\/\//i.test(url)){ msg.textContent='Link should start with https://'; msg.style.color='var(--red)'; return; } changes.push(['MasterCoordsURL',url]); }
+  if(!changes.length){ msg.textContent='Nothing changed.'; msg.style.color=''; return; }
+  g('set-race-save').disabled=true; msg.style.color=''; msg.textContent='Saving…';
+  let ok=0;
+  for(const [name,value] of changes){ if(await postNow({action:'setSetting', name, value})) ok++; else break; }
+  g('set-race-save').disabled=false;
+  if(ok===changes.length){ renderSettings(true); toast('Race settings saved.'); }
+  else { msg.textContent=`Saved ${ok} of ${changes.length}.`; msg.style.color='var(--red)'; }
 }
 
 // Collapsed resource sections, remembered per phone.
