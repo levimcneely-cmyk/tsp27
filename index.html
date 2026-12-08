@@ -903,7 +903,7 @@
 let START_HOUR = 4;
 // Route: TSP v2.0 — Santa Monica → Las Vegas
 // KML-derived ("TSP - Best w/ Death Valley"): 326.3 mi · 16,764 ft gain (matches the route app)
-// Strict rotation: EK → DC → BA → ZW → LM → LC (every 6 legs, no reordering)
+// Strict rotation: EK → DC → LC → ZW → LM → BA (every 6 legs, no reordering)
 let TOTAL_MILES = 326.3;
 // Total elevation gain, as reported by the route app.
 const TOTAL_GAIN_FT_FALLBACK = 16764;
@@ -915,17 +915,17 @@ function getTotalGainFt(){
 
 // Hardcoded fallback roster — used until the Sheet's Runners tab loads (or if
 // it's unreachable). Once loaded, the Sheet's data overwrites these in place.
-// NOTE: the 6 codes below (EK, DC, BA, ZW, LM, LC) are wired into the fixed
+// NOTE: the 6 codes below (EK, DC, LC, ZW, LM, BA) are wired into the fixed
 // leg rotation in LEG_SPECS further down. Who/what is attached to a code
 // (fullName, init, color, pace) is fully editable from the Sheet — the codes
 // themselves aren't, since the whole rotation plan is built around them.
 const DEFAULT_RUNNERS = [
   {name:'EK', fullName:'Eric',   init:'EK', base10k:400, color:'#125db9'},
   {name:'DC', fullName:'Dayne',  init:'DC', base10k:480, color:'#000000'},
-  {name:'BA', fullName:'Ben',    init:'BA', base10k:450, color:'#4a8fe0'},
+  {name:'LC', fullName:'Luke',   init:'LC', base10k:500, color:'#c8312b'},
   {name:'ZW', fullName:'Zach',   init:'ZW', base10k:450, color:'#1f7a87'},
   {name:'LM', fullName:'Levi',   init:'LM', base10k:480, color:'#3f3d9b'},
-  {name:'LC', fullName:'Luke',   init:'LC', base10k:500, color:'#c8312b'},
+  {name:'BA', fullName:'Ben',    init:'BA', base10k:450, color:'#4a8fe0'},
 ];
 const DEFAULT_SUPPORT = [
   {name:'Support 1', fullName:'Support 1', init:'S1', color:'#888888'},
@@ -977,83 +977,83 @@ let ALL_PEOPLE = [...RUNNERS, ...SUPPORT];
 // KML-derived leg specs: [startMile, legMiles, gainFt, runnerName]
 // Route: "TSP - Best w/ Death Valley" (Nov 2026) — 326.3 mi; climb counted with 15 ft smoothing like the route app.
 // Leg length follows the climb: 5 mi on flats (≤65 ft/mi), 4 on gentle climbs (≤145),
-// 3 on steeper ones (≤200), 2 on the steepest. Pure EK→DC→BA→ZW→LM→LC rotation, no back-to-backs.
+// 3 on steeper ones (≤200), 2 on the steepest. Pure EK→DC→LC→ZW→LM→BA rotation, no back-to-backs.
 const LEG_SPECS = [
   [0.0,5.0,186,'EK'],
   [5.0,5.0,183,'DC'],
-  [10.0,5.0,221,'BA'],
+  [10.0,5.0,221,'LC'],
   [15.0,4.0,223,'ZW'],
   [19.0,3.0,594,'LM'],
-  [22.0,5.0,86,'LC'],
+  [22.0,5.0,86,'BA'],
   [27.0,5.0,0,'EK'],
   [32.0,5.0,209,'DC'],
-  [37.0,5.0,310,'BA'],
+  [37.0,5.0,310,'LC'],
   [42.0,5.0,303,'ZW'],
   [47.0,5.0,267,'LM'],
-  [52.0,5.0,115,'LC'],
+  [52.0,5.0,115,'BA'],
   [57.0,5.0,94,'EK'],
   [62.0,4.0,254,'DC'],
-  [66.0,3.0,551,'BA'],
+  [66.0,3.0,551,'LC'],
   [69.0,4.0,318,'ZW'],
   [73.0,4.0,415,'LM'],
-  [77.0,4.0,509,'LC'],
+  [77.0,4.0,509,'BA'],
   [81.0,2.0,215,'EK'],
   [83.0,2.0,624,'DC'],
-  [85.0,2.0,665,'BA'],
+  [85.0,2.0,665,'LC'],
   [87.0,5.0,138,'ZW'],
   [92.0,5.0,0,'LM'],
-  [97.0,5.0,0,'LC'],
+  [97.0,5.0,0,'BA'],
   [102.0,4.0,308,'EK'],
   [106.0,4.0,290,'DC'],
-  [110.0,5.0,282,'BA'],
+  [110.0,5.0,282,'LC'],
   [115.0,4.0,458,'ZW'],
   [119.0,4.0,352,'LM'],
-  [123.0,5.0,0,'LC'],
+  [123.0,5.0,0,'BA'],
   [128.0,5.0,313,'EK'],
   [133.0,4.0,324,'DC'],
-  [137.0,5.0,44,'BA'],
+  [137.0,5.0,44,'LC'],
   [142.0,5.0,129,'ZW'],
   [147.0,5.0,0,'LM'],
-  [152.0,5.0,66,'LC'],
+  [152.0,5.0,66,'BA'],
   [157.0,5.0,0,'EK'],
   [162.0,5.0,238,'DC'],
-  [167.0,5.0,17,'BA'],
+  [167.0,5.0,17,'LC'],
   [172.0,5.0,188,'ZW'],
   [177.0,5.0,65,'LM'],
-  [182.0,4.0,180,'LC'],
+  [182.0,4.0,180,'BA'],
   [186.0,4.0,336,'EK'],
   [190.0,5.0,0,'DC'],
-  [195.0,5.0,9,'BA'],
+  [195.0,5.0,9,'LC'],
   [200.0,5.0,6,'ZW'],
   [205.0,5.0,0,'LM'],
-  [210.0,5.0,34,'LC'],
+  [210.0,5.0,34,'BA'],
   [215.0,5.0,16,'EK'],
   [220.0,5.0,0,'DC'],
-  [225.0,5.0,31,'BA'],
+  [225.0,5.0,31,'LC'],
   [230.0,5.0,32,'ZW'],
   [235.0,3.0,423,'LM'],
-  [238.0,2.0,405,'LC'],
+  [238.0,2.0,405,'BA'],
   [240.0,2.0,561,'EK'],
   [242.0,5.0,281,'DC'],
-  [247.0,5.0,28,'BA'],
+  [247.0,5.0,28,'LC'],
   [252.0,5.0,275,'ZW'],
   [257.0,4.0,565,'LM'],
-  [261.0,2.0,468,'LC'],
+  [261.0,2.0,468,'BA'],
   [263.0,4.0,312,'EK'],
   [267.0,5.0,169,'DC'],
-  [272.0,5.0,16,'BA'],
+  [272.0,5.0,16,'LC'],
   [277.0,5.0,321,'ZW'],
   [282.0,5.0,185,'LM'],
-  [287.0,4.0,506,'LC'],
+  [287.0,4.0,506,'BA'],
   [291.0,4.0,462,'EK'],
   [295.0,3.0,526,'DC'],
-  [298.0,2.0,406,'BA'],
+  [298.0,2.0,406,'LC'],
   [300.0,4.0,544,'ZW'],
   [304.0,5.0,0,'LM'],
-  [309.0,5.0,0,'LC'],
+  [309.0,5.0,0,'BA'],
   [314.0,5.0,92,'EK'],
   [319.0,5.0,0,'DC'],
-  [324.0,2.3,0,'BA']
+  [324.0,2.3,0,'LC']
 ];
 
 function fatigueMult(hrs){
@@ -1177,7 +1177,7 @@ function rebuildSchedule(){
 
 // ---- Runner drop-outs: re-split the remaining legs among everyone still in ----
 // DROPPED = {code: firstLegTheyAreOut}. From that leg on, the rotation keeps its
-// order (EK→DC→BA→ZW→LM→LC) but skips anyone who's out, picking up with whoever
+// order (EK→DC→LC→ZW→LM→BA) but skips anyone who's out, picking up with whoever
 // would have run that leg (or the next person still in).
 let DROPPED = {};
 let dropPreview = null;           // {code, from} while previewing a drop
@@ -1535,7 +1535,7 @@ function getEffectiveLeg(legIndex, startMile){
 }
 
 // ---------- Roster (from the Runners tab) ----------
-// Rotation codes (EK, DC, BA, ZW, LM, LC) are fixed; name/initials/color/pace come from the sheet.
+// Rotation codes (EK, DC, LC, ZW, LM, BA) are fixed; name/initials/color/pace come from the sheet.
 function applyRoster(rows){
   if(!rows || !rows.length) return;
   const byCode={};
