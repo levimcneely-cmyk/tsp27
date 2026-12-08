@@ -704,6 +704,9 @@
   .res-master-empty { display: flex; flex-direction: column; gap: 2px; font-family: var(--mono); font-size: 10px; color: var(--ink-dim); }
   .res-master-empty .marker { font-size: 18px; color: var(--ink); }
   .res-head a { text-decoration: none; }
+  .res-toggle { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+  .res-chev { width: 14px; font-size: 14px; opacity: .7; }
+  .res-count { font-size: 11px; font-weight: 700; opacity: .55; letter-spacing: .04em; }
   .res-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 0 10px; }
   .contact-list { border-top: 2px solid var(--line); }
   .contact-row { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
@@ -840,7 +843,7 @@
     </div>
     <div class="header-meta">
       <div class="header-meta-label">DISTANCE</div>
-      <div class="header-meta-val" id="header-distance">325.9 MI</div>
+      <div class="header-meta-val" id="header-distance">326.3 MI</div>
     </div>
     <div class="header-meta">
       <div class="header-meta-label">RUNNERS</div>
@@ -899,14 +902,14 @@
 // Race-level settings — defaults below, overwritten once the Settings tab loads.
 let START_HOUR = 4;
 // Route: TSP v2.0 — Santa Monica → Las Vegas
-// KML-derived ("TSP - Best w/ Death Valley"): 325.9 mi · 19,388 ft gain
+// KML-derived ("TSP - Best w/ Death Valley"): 326.3 mi · 16,764 ft gain (matches the route app)
 // Strict rotation: EK → DC → BA → ZW → LM → LC (every 6 legs, no reordering)
-let TOTAL_MILES = 325.9;
-// Elevation total is derived from ROUTE_PROFILE once it loads (falls back
-// to this fixed figure until then, or if the route data is unavailable).
-const TOTAL_GAIN_FT_FALLBACK = 19388;
+let TOTAL_MILES = 326.3;
+// Total elevation gain, as reported by the route app.
+const TOTAL_GAIN_FT_FALLBACK = 16764;
+// Total climb shown in the app = the route app's figure. ROUTE_PROFILE still drives
+// the elevation chart and per-leg climb (its sum lands within ~30 ft of this).
 function getTotalGainFt(){
-  if(ROUTE_PROFILE.length) return Math.round(ROUTE_PROFILE.reduce((a,s)=>a+s.gainFt,0));
   return TOTAL_GAIN_FT_FALLBACK;
 }
 
@@ -972,85 +975,85 @@ RUNNERS.concat(SUPPORT).forEach(r=>{ RUNNER_COLORS[r.name]=r.color; });
 let ALL_PEOPLE = [...RUNNERS, ...SUPPORT];
 
 // KML-derived leg specs: [startMile, legMiles, gainFt, runnerName]
-// Route: "TSP - Best w/ Death Valley" (RideWithGPS, Nov 2026) — 325.9 mi.
+// Route: "TSP - Best w/ Death Valley" (Nov 2026) — 326.3 mi; climb counted with 15 ft smoothing like the route app.
 // Leg length follows the climb: 5 mi on flats (≤65 ft/mi), 4 on gentle climbs (≤145),
 // 3 on steeper ones (≤200), 2 on the steepest. Pure EK→DC→BA→ZW→LM→LC rotation, no back-to-backs.
 const LEG_SPECS = [
-  [0.0,5.0,207,'EK'],
-  [5.0,5.0,224,'DC'],
-  [10.0,4.0,192,'BA'],
-  [14.0,4.0,392,'ZW'],
-  [18.0,2.0,398,'LM'],
-  [20.0,4.0,387,'LC'],
-  [24.0,5.0,61,'EK'],
-  [29.0,5.0,175,'DC'],
-  [34.0,5.0,183,'BA'],
-  [39.0,4.0,317,'ZW'],
-  [43.0,4.0,248,'LM'],
-  [47.0,5.0,271,'LC'],
-  [52.0,5.0,149,'EK'],
-  [57.0,5.0,153,'DC'],
-  [62.0,4.0,347,'BA'],
-  [66.0,2.0,579,'ZW'],
-  [68.0,4.0,387,'LM'],
-  [72.0,4.0,531,'LC'],
-  [76.0,4.0,490,'EK'],
-  [80.0,3.0,476,'DC'],
-  [83.0,2.0,642,'BA'],
-  [85.0,2.0,731,'ZW'],
-  [87.0,5.0,128,'LM'],
-  [92.0,5.0,9,'LC'],
-  [97.0,5.0,11,'EK'],
-  [102.0,4.0,395,'DC'],
-  [106.0,4.0,323,'BA'],
-  [110.0,5.0,303,'ZW'],
-  [115.0,4.0,500,'LM'],
-  [119.0,4.0,403,'LC'],
-  [123.0,5.0,2,'EK'],
-  [128.0,4.0,220,'DC'],
-  [132.0,4.0,511,'BA'],
-  [136.0,5.0,87,'ZW'],
-  [141.0,5.0,255,'LM'],
-  [146.0,5.0,49,'LC'],
-  [151.0,5.0,56,'EK'],
-  [156.0,5.0,78,'DC'],
-  [161.0,5.0,172,'BA'],
-  [166.0,5.0,116,'ZW'],
-  [171.0,5.0,306,'LM'],
-  [176.0,5.0,111,'LC'],
-  [181.0,5.0,267,'EK'],
-  [186.0,5.0,317,'DC'],
-  [191.0,5.0,20,'BA'],
-  [196.0,5.0,116,'ZW'],
-  [201.0,5.0,27,'LM'],
-  [206.0,5.0,76,'LC'],
-  [211.0,5.0,0,'EK'],
-  [216.0,5.0,24,'DC'],
-  [221.0,5.0,20,'BA'],
-  [226.0,5.0,54,'ZW'],
-  [231.0,5.0,175,'LM'],
-  [236.0,3.0,546,'LC'],
-  [239.0,2.0,475,'EK'],
-  [241.0,4.0,534,'DC'],
-  [245.0,5.0,9,'BA'],
-  [250.0,5.0,234,'ZW'],
-  [255.0,4.0,431,'LM'],
-  [259.0,3.0,568,'LC'],
-  [262.0,4.0,491,'EK'],
-  [266.0,5.0,221,'DC'],
-  [271.0,5.0,23,'BA'],
-  [276.0,5.0,268,'ZW'],
-  [281.0,5.0,225,'LM'],
-  [286.0,4.0,507,'LC'],
-  [290.0,4.0,404,'EK'],
-  [294.0,3.0,535,'DC'],
-  [297.0,3.0,594,'BA'],
-  [300.0,4.0,503,'ZW'],
-  [304.0,5.0,3,'LM'],
+  [0.0,5.0,186,'EK'],
+  [5.0,5.0,183,'DC'],
+  [10.0,5.0,221,'BA'],
+  [15.0,4.0,223,'ZW'],
+  [19.0,3.0,594,'LM'],
+  [22.0,5.0,86,'LC'],
+  [27.0,5.0,0,'EK'],
+  [32.0,5.0,209,'DC'],
+  [37.0,5.0,310,'BA'],
+  [42.0,5.0,303,'ZW'],
+  [47.0,5.0,267,'LM'],
+  [52.0,5.0,115,'LC'],
+  [57.0,5.0,94,'EK'],
+  [62.0,4.0,254,'DC'],
+  [66.0,3.0,551,'BA'],
+  [69.0,4.0,318,'ZW'],
+  [73.0,4.0,415,'LM'],
+  [77.0,4.0,509,'LC'],
+  [81.0,2.0,215,'EK'],
+  [83.0,2.0,624,'DC'],
+  [85.0,2.0,665,'BA'],
+  [87.0,5.0,138,'ZW'],
+  [92.0,5.0,0,'LM'],
+  [97.0,5.0,0,'LC'],
+  [102.0,4.0,308,'EK'],
+  [106.0,4.0,290,'DC'],
+  [110.0,5.0,282,'BA'],
+  [115.0,4.0,458,'ZW'],
+  [119.0,4.0,352,'LM'],
+  [123.0,5.0,0,'LC'],
+  [128.0,5.0,313,'EK'],
+  [133.0,4.0,324,'DC'],
+  [137.0,5.0,44,'BA'],
+  [142.0,5.0,129,'ZW'],
+  [147.0,5.0,0,'LM'],
+  [152.0,5.0,66,'LC'],
+  [157.0,5.0,0,'EK'],
+  [162.0,5.0,238,'DC'],
+  [167.0,5.0,17,'BA'],
+  [172.0,5.0,188,'ZW'],
+  [177.0,5.0,65,'LM'],
+  [182.0,4.0,180,'LC'],
+  [186.0,4.0,336,'EK'],
+  [190.0,5.0,0,'DC'],
+  [195.0,5.0,9,'BA'],
+  [200.0,5.0,6,'ZW'],
+  [205.0,5.0,0,'LM'],
+  [210.0,5.0,34,'LC'],
+  [215.0,5.0,16,'EK'],
+  [220.0,5.0,0,'DC'],
+  [225.0,5.0,31,'BA'],
+  [230.0,5.0,32,'ZW'],
+  [235.0,3.0,423,'LM'],
+  [238.0,2.0,405,'LC'],
+  [240.0,2.0,561,'EK'],
+  [242.0,5.0,281,'DC'],
+  [247.0,5.0,28,'BA'],
+  [252.0,5.0,275,'ZW'],
+  [257.0,4.0,565,'LM'],
+  [261.0,2.0,468,'LC'],
+  [263.0,4.0,312,'EK'],
+  [267.0,5.0,169,'DC'],
+  [272.0,5.0,16,'BA'],
+  [277.0,5.0,321,'ZW'],
+  [282.0,5.0,185,'LM'],
+  [287.0,4.0,506,'LC'],
+  [291.0,4.0,462,'EK'],
+  [295.0,3.0,526,'DC'],
+  [298.0,2.0,406,'BA'],
+  [300.0,4.0,544,'ZW'],
+  [304.0,5.0,0,'LM'],
   [309.0,5.0,0,'LC'],
-  [314.0,5.0,142,'EK'],
-  [319.0,4.0,7,'DC'],
-  [323.0,2.9,3,'BA']
+  [314.0,5.0,92,'EK'],
+  [319.0,5.0,0,'DC'],
+  [324.0,2.3,0,'BA']
 ];
 
 function fatigueMult(hrs){
@@ -2852,6 +2855,19 @@ function aheadLabel(mile){
   return `<span class="res-ahead">${Math.round(d*10)/10} mi ahead</span>`;
 }
 
+// Collapsed resource sections, remembered per phone.
+let RES_COLLAPSED=(()=>{ try{ return JSON.parse(localStorage.getItem('tsp_res_collapsed')||'[]'); }catch(e){ return []; } })();
+function toggleResCat(key){
+  const i=RES_COLLAPSED.indexOf(key);
+  if(i>=0) RES_COLLAPSED.splice(i,1); else RES_COLLAPSED.push(key);
+  try{ localStorage.setItem('tsp_res_collapsed',JSON.stringify(RES_COLLAPSED)); }catch(e){}
+  renderResources();
+}
+function resToggleHTML(key,title,count){
+  const open=!RES_COLLAPSED.includes(key);
+  return `<button class="res-toggle" onclick="toggleResCat('${key}')" aria-expanded="${open}">
+    <span class="res-chev">${open?'▾':'▸'}</span><span class="section-head" style="margin-bottom:0">${title}</span>${count!=null?`<span class="res-count">${count}</span>`:''}</button>`;
+}
 function renderResources(){
   const el=document.getElementById('page-resources');
   const masterUrl=(CACHE.config&&CACHE.config.MasterCoordsURL)||RACE_CFG.masterUrl||'';
@@ -2870,9 +2886,9 @@ function renderResources(){
   // ---- contacts ----
   const people=ALL_PEOPLE;
   const withPhones=people.filter(p=>phones[p.name]);
-  html+=`<div class="res-head"><div class="section-head" style="margin-bottom:0">Team contacts</div>
+  html+=`<div class="res-head">${resToggleHTML('Contacts','Team contacts',people.length)}
     ${withPhones.length>1?`<a class="btn-ghost accent" href="${smsHref(withPhones.map(p=>phones[p.name]))}">TEXT WHOLE TEAM</a>`:''}</div>
-  <div class="contact-list">${people.map(p=>{
+  ${RES_COLLAPSED.includes('Contacts')?'':`<div class="contact-list">${people.map(p=>{
     const ph=phones[p.name]||'';
     const editing=phoneEditCode===p.name;
     const role=RUNNERS.some(r=>r.name===p.name)?(DROPPED[p.name]?'Runner · out':'Runner'):'Crew';
@@ -2885,7 +2901,7 @@ function renderResources(){
         : `${ph?`<a class="btn-ghost accent" href="${telHref(ph)}">CALL</a><a class="btn-ghost accent" href="${smsHref([ph])}">TEXT</a>`:''}
            <button class="btn-ghost icon-btn" onclick="phoneEditCode='${esc(p.name)}';renderResources();setTimeout(()=>{const i=document.getElementById('phone-input');if(i)i.focus();},30)" aria-label="Edit phone">${ph?'✎':'+ PHONE'}</button>`}
     </div>`;
-  }).join('')}</div>`;
+  }).join('')}</div>`}`;
 
   // ---- the rest ----
   RES_CATS.slice(1).forEach(c=>{ html+=resCategoryHTML(c); });
@@ -2898,13 +2914,14 @@ function resCategoryHTML(c){
   {
     const items=resources.filter(r=>(resCat(r.category).key)===c.key)
       .sort((a,b)=>((a.mile==null?1e9:a.mile)-(b.mile==null?1e9:b.mile)) || String(a.name).localeCompare(String(b.name)));
-    html+=`<div class="res-head"><div class="section-head" style="margin-bottom:0">${c.title}</div>
+    html+=`<div class="res-head">${resToggleHTML(c.key,c.title,items.length)}
       <button class="btn-ghost accent" onclick="openResForm(null,'${c.key}')">+ ADD</button></div>`;
     if(c.key==='Emergency'){
       html+=`<div class="res-card res-911"><div class="res-top"><div><div class="res-name">911</div>
         <div class="res-sub">Call first in any emergency. If a call won’t connect, try texting 911 — it works across much of California and Nevada.</div></div>
         <a class="btn res-call" href="tel:911">CALL 911</a></div></div>`;
     }
+    if(RES_COLLAPSED.includes(c.key)) return html;   // 911 stays visible even when Emergency is collapsed
     if(!items.length){ html+=`<div class="res-empty">Nothing here yet.</div>`; return html; }
     html+=items.map(r=>resCardHTML(r, c)).join('');
   }
